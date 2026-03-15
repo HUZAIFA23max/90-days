@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="90 DAYS">
+<meta name="application-name" content="90 DAYS">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="description" content="90-Day habit tracker inspired by Goggins, Atomic Habits & The 5 Second Rule">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<title>90-Day Mastery Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+body {
+  font-family: 'Space Mono', monospace;
+  background: #0a0a0a;
+  color: #f0f0f0;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  overscroll-behavior: none;
+}
+
+/* ── SPLASH ────────────────────────────────────── */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  background: #0a0a0a;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px;
+  transition: opacity 0.7s ease;
+}
+#splash.hide { opacity: 0; pointer-events: none; }
+.splash-logo {
+  width: 90px; height: 90px; border-radius: 20px;
+  background: #0d0d0d;
+  border: 2px solid #ff5722;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  box-shadow: 0 0 40px rgba(255,87,34,0.3);
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+.splash-logo-num {
+  font-family: 'Bebas Neue', cursive;
+  font-size: 36px; line-height: 1; color: #fff; letter-spacing: 2px;
+}
+.splash-logo-days {
+  font-size: 9px; letter-spacing: 3px; color: #c9a84c; margin-top: -2px;
+}
+.splash-title {
+  font-family: 'Bebas Neue', cursive;
+  font-size: clamp(36px, 10vw, 56px);
+  background: linear-gradient(135deg, #ff5722 0%, #c9a84c 50%, #ef5350 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 4px; text-align: center; line-height: 1;
+}
+.splash-sub { font-size: 10px; letter-spacing: 3px; color: #444; text-transform: uppercase; }
+.splash-dots { display: flex; gap: 8px; margin-top: 4px; }
+.splash-dot { width: 8px; height: 8px; border-radius: 2px; animation: dotPop 0.4s ease both; }
+@keyframes dotPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 30px rgba(255,87,34,0.2); }
+  50%      { box-shadow: 0 0 60px rgba(255,87,34,0.5); }
+}
+
+/* ── TOP BAR ───────────────────────────────────── */
+.top-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  padding-top: max(10px, var(--safe-top));
+  background: rgba(10,10,10,0.97);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #1e1e1e;
+}
+.top-bar h1 {
+  font-family: 'Bebas Neue', cursive;
+  font-size: 18px; letter-spacing: 3px; color: #f0f0f0; flex: 1;
+}
+.top-btn {
+  background: transparent; border: 1px solid #2a2a2a;
+  color: #555; font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: 1px;
+  padding: 5px 10px; border-radius: 20px; cursor: pointer;
+  transition: all 0.2s; white-space: nowrap;
+}
+.top-btn:hover, .top-btn.active { color: #ff5722; border-color: #ff5722; }
+
+/* ── PROGRESS BAR ──────────────────────────────── */
+.progress-bar-wrap {
+  position: sticky; top: 43px; z-index: 49;
+  height: 2px; background: #1a1a1a;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff5722, #c9a84c, #b71c1c);
+  transition: width 0.5s ease;
+}
+
+/* ── TABS ──────────────────────────────────────── */
+.tab-bar {
+  display: flex; overflow-x: auto; scrollbar-width: none;
+  padding: 8px 12px; gap: 6px;
+  background: #0d0d0d; border-bottom: 1px solid #1a1a1a;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  flex-shrink: 0; padding: 5px 14px; border-radius: 20px;
+  font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1px;
+  border: 1px solid #2a2a2a; background: transparent; color: #555; cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn.active-goggins { background: #0d0d0d; color: #ff5722; border-color: #ff5722; }
+.tab-btn.active-atomic  { background: #17243e; color: #c9a84c; border-color: #c9a84c; }
+.tab-btn.active-five    { background: #b71c1c; color: #fff;    border-color: #fff; }
+
+/* ── MAIN ──────────────────────────────────────── */
+main { padding: 14px; padding-bottom: max(85px, calc(var(--safe-bot) + 75px)); }
+
+/* ── INSTALL BANNER ────────────────────────────── */
+#install-banner {
+  display: none; margin-bottom: 14px;
+  padding: 14px 16px;
+  background: #17243e; border: 1px solid #c9a84c; border-radius: 12px;
+  font-size: 11px; line-height: 1.6; color: #f0f0f0;
+}
+#install-banner strong { color: #c9a84c; }
+.install-steps { margin-top: 8px; padding-left: 12px; color: #aaa; }
+.install-steps li { margin-bottom: 3px; }
+#install-btn {
+  margin-top: 10px; padding: 10px;
+  background: #c9a84c; color: #17243e;
+  font-family: 'Space Mono', monospace; font-size: 10px;
+  font-weight: 700; letter-spacing: 2px; border: none;
+  border-radius: 8px; cursor: pointer; width: 100%;
+}
+
+/* ── PHASE HEADER ──────────────────────────────── */
+.phase-header {
+  text-align: center; padding: 16px 0 10px;
+  font-family: 'Bebas Neue', cursive;
+  font-size: 11px; letter-spacing: 5px; color: #333; text-transform: uppercase;
+}
+
+/* ── QUOTE STRIP ───────────────────────────────── */
+.quote-strip {
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 10px;
+  font-size: 10px; line-height: 1.55; font-style: italic;
+}
+
+/* ── DAY CARD ──────────────────────────────────── */
+.day-card { border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+
+.day-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; cursor: pointer; user-select: none;
+}
+.day-num {
+  font-family: 'Bebas Neue', cursive; font-size: 20px; letter-spacing: 2px;
+  min-width: 62px;
+}
+.day-date-input {
+  flex: 1; background: transparent; border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  color: inherit; font-family: 'Space Mono', monospace;
+  font-size: 9px; text-align: center; padding: 2px 0; opacity: 0.6;
+}
+.day-date-input:focus { outline: none; opacity: 1; }
+.day-score-badge {
+  font-family: 'Bebas Neue', cursive; font-size: 16px; letter-spacing: 1px;
+  padding: 3px 10px; border-radius: 20px; min-width: 52px; text-align: center;
+  flex-shrink: 0;
+}
+
+.day-habits { display: none; padding: 0 14px 12px; }
+.day-habits.open { display: block; }
+
+.habit-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  cursor: pointer; user-select: none; transition: opacity 0.15s;
+}
+.habit-row:last-child { border-bottom: none; }
+.habit-row:active { opacity: 0.6; }
+
+.habit-info { display: flex; flex-direction: column; gap: 2px; }
+.habit-name { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
+.habit-source { font-size: 9px; opacity: 0.45; font-style: italic; }
+
+.checkbox {
+  width: 30px; height: 30px; border-radius: 9px;
+  border: 2px solid rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; transition: all 0.2s; flex-shrink: 0;
+}
+.checkbox.checked { border-color: transparent; }
+
+/* ── WEEK REFLECTION ───────────────────────────── */
+.week-reflection {
+  margin-top: 8px; padding: 10px 14px;
+  border-radius: 10px; border: 1px dashed rgba(255,255,255,0.1);
+}
+.week-reflection label {
+  display: block; font-size: 9px; letter-spacing: 2px; opacity: 0.4; margin-bottom: 5px;
+}
+.week-reflection textarea {
+  width: 100%; background: transparent; border: none;
+  color: inherit; font-family: 'Space Mono', monospace; font-size: 10px;
+  resize: none; line-height: 1.5; outline: none; opacity: 0.7;
+}
+.week-reflection textarea:focus { opacity: 1; }
+
+/* ── BOTTOM STATS ──────────────────────────────── */
+.stats-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  padding: 8px 16px; padding-bottom: max(8px, var(--safe-bot));
+  background: rgba(10,10,10,0.98);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #1e1e1e;
+  display: flex; justify-content: space-around;
+}
+.stat-item { text-align: center; }
+.stat-num { font-family: 'Bebas Neue', cursive; font-size: 22px; letter-spacing: 1px; }
+.stat-label { font-size: 8px; color: #444; letter-spacing: 1px; margin-top: -2px; }
+
+/* ── THEME: GOGGINS ────────────────────────────── */
+.theme-goggins .day-card        { background: #111; border: 1px solid #222; }
+.theme-goggins .day-header      { background: #0d0d0d; }
+.theme-goggins .day-num         { color: #ff5722; }
+.theme-goggins .day-score-badge { background: #ff5722; color: #000; }
+.theme-goggins .checkbox.checked { background: #ff5722; }
+.theme-goggins .quote-strip     { background: #161616; color: #ff8a65; border-left: 3px solid #ff5722; }
+.theme-goggins .week-reflection { border-color: rgba(255,87,34,0.2); }
+.theme-goggins .day-date-input  { border-bottom-color: rgba(255,87,34,0.3); }
+
+/* ── THEME: ATOMIC ─────────────────────────────── */
+.theme-atomic .day-card         { background: #f8f4ec; border: 1px solid #ddd5be; color: #1a1a1a; }
+.theme-atomic .day-header       { background: #17243e; }
+.theme-atomic .day-num          { color: #c9a84c; }
+.theme-atomic .day-score-badge  { background: #c9a84c; color: #17243e; }
+.theme-atomic .checkbox         { border-color: rgba(26,39,68,0.3); }
+.theme-atomic .checkbox.checked { background: #c9a84c; }
+.theme-atomic .habit-name       { color: #1a1a1a; }
+.theme-atomic .habit-source     { color: #666; }
+.theme-atomic .habit-row        { border-bottom-color: rgba(0,0,0,0.06); }
+.theme-atomic .quote-strip      { background: #17243e; color: #c9a84c; border-left: 3px solid #c9a84c; }
+.theme-atomic .week-reflection  { border-color: rgba(201,168,76,0.3); }
+.theme-atomic .week-reflection label { color: #17243e; }
+.theme-atomic .week-reflection textarea { color: #1a1a1a; }
+.theme-atomic .day-date-input   { color: #fff; }
+
+/* ── THEME: FIVE ───────────────────────────────── */
+.theme-five .day-card           { background: #fff8f8; border: 1px solid #ffd0d0; color: #1a1a1a; }
+.theme-five .day-header         { background: #b71c1c; }
+.theme-five .day-num            { color: #fff; }
+.theme-five .day-score-badge    { background: #7f0000; color: #fff; }
+.theme-five .checkbox           { border-color: rgba(183,28,28,0.35); }
+.theme-five .checkbox.checked   { background: #b71c1c; }
+.theme-five .habit-name         { color: #1a1a1a; }
+.theme-five .habit-source       { color: #888; }
+.theme-five .habit-row          { border-bottom-color: rgba(0,0,0,0.06); }
+.theme-five .quote-strip        { background: #b71c1c; color: #fff; border-left: 3px solid #7f0000; }
+.theme-five .week-reflection    { border-color: rgba(183,28,28,0.25); }
+.theme-five .week-reflection label { color: #b71c1c; }
+.theme-five .week-reflection textarea { color: #1a1a1a; }
+.theme-five .day-date-input     { color: #fff; border-bottom-color: rgba(255,255,255,0.3); }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(12px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">
+    <div class="splash-logo-num">90</div>
+    <div class="splash-logo-days">DAYS</div>
+  </div>
+  <div class="splash-title">MASTERY<br>TRACKER</div>
+  <div class="splash-sub">Goggins · Clear · Robbins</div>
+  <div class="splash-dots">
+    <div class="splash-dot" style="background:#ff5722;animation-delay:.1s"></div>
+    <div class="splash-dot" style="background:#c9a84c;animation-delay:.2s"></div>
+    <div class="splash-dot" style="background:#b71c1c;animation-delay:.3s"></div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <h1>90 DAYS</h1>
+  <button class="top-btn" id="notif-toggle-btn" onclick="showNotifModal()">🔔 REMIND</button>
+  <button class="top-btn" onclick="showStatsModal()">📊 STATS</button>
+</div>
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+</div>
+
+<!-- TABS -->
+<div class="tab-bar" id="tab-bar"></div>
+
+<!-- MAIN -->
+<main id="main-content">
+  <div id="install-banner">
+    <strong>📲 Add to Home Screen for full experience</strong>
+    <ul class="install-steps">
+      <li><strong>Android Chrome:</strong> Menu (⋮) → "Add to Home Screen"</li>
+      <li><strong>iOS Safari:</strong> Share (□↑) → "Add to Home Screen"</li>
+    </ul>
+    <button id="install-btn" onclick="triggerInstall()">INSTALL APP</button>
+  </div>
+  <div id="days-container"></div>
+</main>
+
+<!-- BOTTOM STATS -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num" id="stat-streak" style="color:#ff5722">0</div>
+    <div class="stat-label">STREAK 🔥</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat-done" style="color:#c9a84c">0</div>
+    <div class="stat-label">DONE ✓</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat-checks" style="color:#ef5350">0</div>
+    <div class="stat-label">CHECKS</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat-pct" style="color:#66bb6a">0%</div>
+    <div class="stat-label">COMPLETE</div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const HABITS = [
+  { name: "EXERCISE",     source: "Can't Hurt Me",  icon: "💪" },
+  { name: "COLD / HARD",  source: "Can't Hurt Me",  icon: "🧊" },
+  { name: "1% BETTER",    source: "Atomic Habits",  icon: "📈" },
+  { name: "NO TRIGGERS",  source: "Atomic Habits",  icon: "🚫" },
+  { name: "5-4-3-2-1",    source: "5 Second Rule",  icon: "⚡" },
+  { name: "STUDY 2H+",    source: "Atomic Habits",  icon: "📚" },
+  { name: "SLEEP ON TIME",source: "Atomic Habits",  icon: "🌙" },
+];
+
+const QUOTES = [
+  { text: "When you think you're done, you're only at 40%.", src: "Goggins" },
+  { text: "Callous your mind. Every. Single. Day.", src: "Goggins" },
+  { text: "No one is coming to save you. Get up.", src: "Goggins" },
+  { text: "Stay hard. The only way out is through.", src: "Goggins" },
+  { text: "Suffering is the true test of life.", src: "Goggins" },
+  { text: "You do not rise to goals. You fall to your systems.", src: "James Clear" },
+  { text: "1% better every day = 37× better in a year.", src: "James Clear" },
+  { text: "Every action is a vote for who you want to become.", src: "James Clear" },
+  { text: "Habits are the compound interest of self-improvement.", src: "James Clear" },
+  { text: "Make it obvious. Attractive. Easy. Satisfying.", src: "James Clear" },
+  { text: "5-4-3-2-1 — GO. Don't let your brain stop you.", src: "Mel Robbins" },
+  { text: "Your feelings are lying to you. Move anyway.", src: "Mel Robbins" },
+  { text: "Courage is a habit built one decision at a time.", src: "Mel Robbins" },
+  { text: "You are one decision away from a completely different life.", src: "Mel Robbins" },
+  { text: "PhD is built one day at a time. This is that day.", src: "Your Future Self" },
+];
+
+const NOTIF_MSGS = [
+  "Stay hard. Your habits are waiting. 💪",
+  "5-4-3-2-1 — open the app and check in! ⚡",
+  "1% better today. Don't break the chain. 📈",
+  "No one is coming to save you. Only you can check in. 🔥",
+  "Callous your mind. Do the work now. 🧊",
+  "Your future PhD self is watching. Check in. 📚",
+  "The streak is real. Don't break it today. 🎯",
+  "Atomic habits compound. Don't skip today. ⚗️",
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+function save(data) { try { localStorage.setItem('tracker90_v2', JSON.stringify(data)); } catch(e) {} }
+function load() {
+  try { const d = localStorage.getItem('tracker90_v2'); return d ? JSON.parse(d) : {}; }
+  catch(e) { return {}; }
+}
+
+let state = load();
+for (let d = 1; d <= 90; d++) {
+  if (!state[d]) state[d] = { checks: Array(7).fill(false), date: '', note: '', expanded: false };
+}
+
+let currentPhase = 'goggins';
+let deferredPrompt = null;
+
+function getTheme(day) {
+  if (day <= 30) return 'goggins';
+  if (day <= 60) return 'atomic';
+  return 'five';
+}
+
+// ── INSTALL ───────────────────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'block';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+  showToast('✅ App installed! Find it on your home screen.');
+});
+
+async function triggerInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') document.getElementById('install-banner').style.display = 'none';
+    deferredPrompt = null;
+  }
+}
+
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+if (isIOS && !isStandalone) {
+  const b = document.getElementById('install-banner');
+  b.style.display = 'block';
+  document.getElementById('install-btn').style.display = 'none';
+}
+
+// ── SERVICE WORKER ────────────────────────────────────────────────────────────
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    return reg;
+  } catch(e) { console.warn('SW failed:', e); return null; }
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+function loadNotifSettings() {
+  return {
+    enabled: localStorage.getItem('notif_on') === '1',
+    hour:   parseInt(localStorage.getItem('notif_h') || '20'),
+    minute: parseInt(localStorage.getItem('notif_m') || '0'),
+  };
+}
+function saveNotifSettings(on, h, m) {
+  localStorage.setItem('notif_on', on ? '1' : '0');
+  localStorage.setItem('notif_h', h);
+  localStorage.setItem('notif_m', m);
+}
+
+function getNextTime(h, m) {
+  const t = new Date(); t.setHours(h, m, 0, 0);
+  if (t <= new Date()) t.setDate(t.getDate() + 1);
+  return t.getTime();
+}
+
+async function scheduleNotif(h, m) {
+  const reg = await navigator.serviceWorker.ready.catch(() => null);
+  if (!reg?.active) return;
+  const body = NOTIF_MSGS[Math.floor(Math.random() * NOTIF_MSGS.length)];
+  reg.active.postMessage({ type: 'SCHEDULE_NOTIF', time: getNextTime(h, m), title: '90-Day Mastery Tracker', body });
+  const delay = getNextTime(h, m) - Date.now();
+  setTimeout(() => scheduleNotif(h, m), delay + 2000);
+}
+
+function updateNotifBtn() {
+  const s = loadNotifSettings();
+  const btn = document.getElementById('notif-toggle-btn');
+  if (!btn) return;
+  if (s.enabled && Notification.permission === 'granted') {
+    btn.textContent = `🔔 ${String(s.hour).padStart(2,'0')}:${String(s.minute).padStart(2,'0')}`;
+    btn.classList.add('active');
+  } else {
+    btn.textContent = '🔔 REMIND';
+    btn.classList.remove('active');
+  }
+}
+
+function showNotifModal() {
+  const s = loadNotifSettings();
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  showModal(`
+    <div style="font-family:'Bebas Neue',cursive;font-size:22px;color:#ff5722;letter-spacing:2px;margin-bottom:16px">
+      🔔 DAILY REMINDER
+    </div>
+    <div style="font-size:10px;color:#666;letter-spacing:1px;margin-bottom:6px">SET REMINDER TIME</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">
+      <input id="nh" type="number" min="0" max="23" value="${s.hour}"
+        style="flex:1;background:#1a1a1a;border:1px solid #333;border-radius:8px;color:#f0f0f0;
+        font-family:'Space Mono',monospace;font-size:26px;text-align:center;padding:10px;outline:none"/>
+      <span style="font-size:26px;color:#444">:</span>
+      <input id="nm" type="number" min="0" max="59" value="${String(s.minute).padStart(2,'0')}"
+        style="flex:1;background:#1a1a1a;border:1px solid #333;border-radius:8px;color:#f0f0f0;
+        font-family:'Space Mono',monospace;font-size:26px;text-align:center;padding:10px;outline:none"/>
+    </div>
+    <p style="font-size:10px;color:#555;margin-bottom:14px;line-height:1.6;font-style:italic">
+      A motivational push from Goggins, Clear, or Robbins — every day at this exact time.
+      ${perm === 'denied' ? '<br><span style="color:#ff5722">⚠️ Blocked. Go to Settings → Notifications to allow.</span>' : ''}
+    </p>
+    <div style="display:flex;gap:8px">
+      <button onclick="disableNotifs()" style="flex:1;padding:12px;background:#1a1a1a;border:1px solid #333;
+        color:#aaa;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;border-radius:10px;cursor:pointer">
+        DISABLE
+      </button>
+      <button onclick="enableNotifs()" style="flex:2;padding:12px;background:#ff5722;border:none;
+        color:#000;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1px;
+        border-radius:10px;cursor:pointer">
+        ENABLE REMINDERS
+      </button>
+    </div>
+  `);
+}
+
+async function enableNotifs() {
+  const h = parseInt(document.getElementById('nh')?.value) || 20;
+  const m = parseInt(document.getElementById('nm')?.value) || 0;
+  if (!('Notification' in window)) { alert('Not supported on this browser.'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { showToast('⚠️ Permission denied. Check Settings.'); return; }
+  saveNotifSettings(true, h, m);
+  await registerSW();
+  scheduleNotif(h, m);
+  closeModal();
+  showToast(`✅ Daily reminder set for ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+  updateNotifBtn();
+}
+
+function disableNotifs() {
+  saveNotifSettings(false, 20, 0);
+  closeModal();
+  showToast('🔕 Reminders disabled');
+  updateNotifBtn();
+}
+
+// ── STATS MODAL ───────────────────────────────────────────────────────────────
+function showStatsModal() {
+  let totalChecks = 0, daysDone = 0, maxStreak = 0, cur = 0;
+  let habitCounts = Array(7).fill(0);
+  for (let d = 1; d <= 90; d++) {
+    const s = state[d].checks.filter(Boolean).length;
+    totalChecks += s;
+    state[d].checks.forEach((v, i) => { if(v) habitCounts[i]++; });
+    if (s === 7) { daysDone++; cur++; maxStreak = Math.max(maxStreak, cur); }
+    else cur = 0;
+  }
+  const pct = Math.round((totalChecks / 630) * 100);
+  const topHabit = HABITS[habitCounts.indexOf(Math.max(...habitCounts))];
+  const weakHabit = HABITS[habitCounts.indexOf(Math.min(...habitCounts))];
+
+  const bars = habitCounts.map((c, i) => {
+    const w = Math.round((c / 90) * 100);
+    return `<div style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:3px">
+        <span>${HABITS[i].icon} ${HABITS[i].name}</span><span style="color:#888">${c}/90</span>
+      </div>
+      <div style="background:#1a1a1a;border-radius:4px;height:6px">
+        <div style="background:#ff5722;width:${w}%;height:100%;border-radius:4px;transition:width 0.5s"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  showModal(`
+    <div style="font-family:'Bebas Neue',cursive;font-size:22px;color:#c9a84c;letter-spacing:2px;margin-bottom:16px">
+      📊 YOUR PROGRESS
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+      ${[
+        ['BEST STREAK', maxStreak + ' 🔥', '#ff5722'],
+        ['DAYS DONE', daysDone, '#c9a84c'],
+        ['TOTAL CHECKS', totalChecks, '#ef5350'],
+        ['COMPLETE', pct + '%', '#66bb6a'],
+      ].map(([l,v,c]) => `<div style="background:#1a1a1a;border-radius:10px;padding:12px;text-align:center">
+        <div style="font-family:'Bebas Neue',cursive;font-size:26px;color:${c}">${v}</div>
+        <div style="font-size:9px;color:#555;letter-spacing:1px">${l}</div>
+      </div>`).join('')}
+    </div>
+    <div style="font-size:10px;color:#666;letter-spacing:1px;margin-bottom:8px">HABIT BREAKDOWN</div>
+    ${bars}
+    <div style="margin-top:10px;padding:10px;background:#1a1a1a;border-radius:8px;font-size:10px;line-height:1.6">
+      💪 <span style="color:#ff5722">Strongest:</span> ${topHabit.name}<br>
+      ⚡ <span style="color:#c9a84c">Focus on:</span> ${weakHabit.name}
+    </div>
+  `);
+}
+
+// ── MODAL SYSTEM ──────────────────────────────────────────────────────────────
+function showModal(html) {
+  const existing = document.getElementById('app-modal');
+  if (existing) existing.remove();
+  const m = document.createElement('div');
+  m.id = 'app-modal';
+  m.style.cssText = `position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.88);
+    display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(8px)`;
+  m.innerHTML = `<div style="background:#111;border-radius:20px 20px 0 0;
+    padding:22px 18px 36px;width:100%;max-width:480px;
+    border-top:2px solid #ff5722;max-height:88vh;overflow-y:auto;
+    animation:slideUp 0.3s ease">
+    <div style="text-align:right;margin-bottom:4px">
+      <button onclick="closeModal()" style="background:#1a1a1a;border:none;color:#aaa;
+        font-size:16px;width:30px;height:30px;border-radius:50%;cursor:pointer">✕</button>
+    </div>
+    ${html}
+  </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m) closeModal(); });
+}
+function closeModal() { document.getElementById('app-modal')?.remove(); }
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  document.querySelectorAll('.app-toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'app-toast';
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+    background:#1a1a1a;border:1px solid #ff5722;color:#f0f0f0;
+    padding:10px 20px;border-radius:20px;font-size:11px;letter-spacing:1px;
+    z-index:300;white-space:nowrap;animation:fadeInUp 0.3s ease`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function buildTabs() {
+  const bar = document.getElementById('tab-bar');
+  bar.innerHTML = '';
+  [
+    { key: 'goggins', label: '🔥 Phase 1 · D1–30' },
+    { key: 'atomic',  label: '⚗️ Phase 2 · D31–60' },
+    { key: 'five',    label: '⚡ Phase 3 · D61–90' },
+  ].forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = `tab-btn ${currentPhase === p.key ? 'active-'+p.key : ''}`;
+    btn.textContent = p.label;
+    btn.onclick = () => { currentPhase = p.key; buildTabs(); renderDays(); };
+    bar.appendChild(btn);
+  });
+}
+
+function renderDays() {
+  const container = document.getElementById('days-container');
+  container.innerHTML = '';
+
+  const PHASES = {
+    goggins: { start: 1,  end: 30, label: 'PHASE 1 · CALLOUS YOUR MIND · DAYS 1–30' },
+    atomic:  { start: 31, end: 60, label: 'PHASE 2 · BUILD YOUR SYSTEMS · DAYS 31–60' },
+    five:    { start: 61, end: 90, label: 'PHASE 3 · LAUNCH WITHOUT HESITATION · DAYS 61–90' },
+  };
+  const { start, end, label } = PHASES[currentPhase];
+
+  container.insertAdjacentHTML('beforeend',
+    `<div class="phase-header">${label}</div>`);
+
+  for (let day = start; day <= end; day++) {
+    const theme = getTheme(day);
+    const d = state[day];
+    const score = d.checks.filter(Boolean).length;
+    const complete = score === 7;
+
+    // Quote every 3 days
+    if ((day - start) % 3 === 0) {
+      const q = QUOTES[(day - 1) % QUOTES.length];
+      const strip = document.createElement('div');
+      strip.className = `quote-strip theme-${theme}`;
+      strip.innerHTML = `"${q.text}" <span style="opacity:.55;font-size:9px">— ${q.src}</span>`;
+      container.appendChild(strip);
+    }
+
+    const card = document.createElement('div');
+    card.className = `day-card theme-${theme}`;
+    card.id = `card-${day}`;
+    card.innerHTML = `
+      <div class="day-header" onclick="toggleDay(${day})">
+        <div class="day-num">DAY ${day}</div>
+        <input class="day-date-input" type="date"
+          value="${d.date}" onclick="event.stopPropagation()"
+          onchange="setDate(${day}, this.value)" title="Date"/>
+        <div class="day-score-badge">${score}/7${complete ? ' 🔥' : ''}</div>
+      </div>
+      <div class="day-habits${d.expanded ? ' open' : ''}" id="habits-${day}">
+        ${HABITS.map((h, i) => `
+          <div class="habit-row" onclick="toggleCheck(${day},${i})">
+            <div class="habit-info">
+              <div class="habit-name">${h.icon} ${h.name}</div>
+              <div class="habit-source">${h.source}</div>
+            </div>
+            <div class="checkbox${d.checks[i] ? ' checked' : ''}">
+              ${d.checks[i] ? '✓' : ''}
+            </div>
+          </div>`).join('')}
+        <div class="week-reflection">
+          <label>REFLECTION / NOTES</label>
+          <textarea rows="2" placeholder="What went well? What was hard?"
+            onclick="event.stopPropagation()"
+            onchange="setNote(${day}, this.value)">${d.note || ''}</textarea>
+        </div>
+      </div>`;
+    container.appendChild(card);
+  }
+
+  updateStats();
+  scrollToCurrentDay(start, end);
+}
+
+function scrollToCurrentDay(start, end) {
+  // Find first incomplete day and scroll to it
+  for (let d = start; d <= end; d++) {
+    if (state[d].checks.filter(Boolean).length < 7) {
+      setTimeout(() => {
+        document.getElementById(`card-${d}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+      break;
+    }
+  }
+}
+
+function toggleDay(day) {
+  state[day].expanded = !state[day].expanded;
+  const el = document.getElementById(`habits-${day}`);
+  if (el) el.classList.toggle('open', state[day].expanded);
+}
+
+function toggleCheck(day, idx) {
+  state[day].checks[idx] = !state[day].checks[idx];
+  save(state);
+  // Update just the card (no full re-render)
+  const card = document.getElementById(`card-${day}`);
+  if (!card) return;
+  const score = state[day].checks.filter(Boolean).length;
+  const complete = score === 7;
+  const badge = card.querySelector('.day-score-badge');
+  if (badge) badge.textContent = `${score}/7${complete ? ' 🔥' : ''}`;
+  const checks = card.querySelectorAll('.checkbox');
+  state[day].checks.forEach((v, i) => {
+    if (checks[i]) {
+      checks[i].className = `checkbox${v ? ' checked' : ''}`;
+      checks[i].textContent = v ? '✓' : '';
+    }
+  });
+  if (complete) showToast('🔥 Perfect day! Stay hard!');
+  updateStats();
+}
+
+function setDate(day, val) { state[day].date = val; save(state); }
+function setNote(day, val) { state[day].note = val; save(state); }
+
+function updateStats() {
+  let totalChecks = 0, daysDone = 0, maxStreak = 0, cur = 0, daysWithAny = 0;
+  for (let d = 1; d <= 90; d++) {
+    const s = state[d].checks.filter(Boolean).length;
+    totalChecks += s;
+    if (s > 0) daysWithAny++;
+    if (s === 7) { daysDone++; cur++; maxStreak = Math.max(maxStreak, cur); }
+    else cur = 0;
+  }
+  const pct = Math.round((totalChecks / 630) * 100);
+  document.getElementById('stat-streak').textContent = maxStreak;
+  document.getElementById('stat-done').textContent   = daysDone;
+  document.getElementById('stat-checks').textContent = totalChecks;
+  document.getElementById('stat-pct').textContent    = pct + '%';
+  document.getElementById('progress-fill').style.width = (daysWithAny / 90 * 100) + '%';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', async () => {
+  setTimeout(() => document.getElementById('splash').classList.add('hide'), 1500);
+  buildTabs();
+  renderDays();
+  updateNotifBtn();
+
+  // Register SW
+  await registerSW();
+
+  // Resume notifications if previously enabled
+  const ns = loadNotifSettings();
+  if (ns.enabled && Notification.permission === 'granted') {
+    scheduleNotif(ns.hour, ns.minute);
+  }
+});
+</script>
+</body>
+</html>

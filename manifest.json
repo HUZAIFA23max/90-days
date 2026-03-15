@@ -1,0 +1,25 @@
+{
+  "name": "90-Day Mastery Tracker",
+  "short_name": "90 DAYS",
+  "description": "Daily habit tracker inspired by Can't Hurt Me, Atomic Habits & The 5 Second Rule",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0d0d0d",
+  "categories": ["health", "fitness", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Today's Check-In",
+      "short_name": "Check In",
+      "description": "Go to today's habits",
+      "url": "/index.html#today",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
